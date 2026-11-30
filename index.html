@@ -243,7 +243,7 @@ body::before{content:"";position:fixed;inset:-15%;z-index:-1;pointer-events:none
     </article>
 
     <div class="list">
-      <div class="filters" id="filters" role="group" aria-label="Filtrar por canal"></div>
+      <div class="filters" id="filters" role="group" aria-label="Filtrar por lado"></div>
       <div id="list" style="display:grid;gap:22px"></div>
     </div>
     <div class="score">
@@ -449,15 +449,15 @@ function drawCover(cv,i){
   c.fillText(pad(i+1),W*.06,H*.84);
 }
 
-const CANALES=[...new Set(TRACKS.map(t=>t.canal))];
+const FILTROS=[["Todos","Todos"],["A","Lado A · UX Research"],["B","Lado B · Design Ops"]];
 let filter="Todos";
 function buildFilters(){
-  const counts={Todos:TRACKS.length};TRACKS.forEach(t=>counts[t.canal]=(counts[t.canal]||0)+1);
-  $("filters").innerHTML=["Todos",...CANALES].map(f=>`<button data-f="${f}" aria-pressed="${f===filter}">${f} · ${counts[f]}</button>`).join("");
+  const count=f=>f==="Todos"?TRACKS.length:TRACKS.filter(t=>t.side===f).length;
+  $("filters").innerHTML=FILTROS.map(([f,label])=>`<button data-f="${f}" aria-pressed="${f===filter}">${label} · ${count(f)}</button>`).join("");
   $("filters").querySelectorAll("button").forEach(b=>b.onclick=()=>{filter=b.dataset.f;buildFilters();applyFilter();
     const v=visible();if(!intro&&v.length&&!v.includes(cur))select(v[0]);});
 }
-const visible=()=>TRACKS.map((t,i)=>i).filter(i=>filter==="Todos"||TRACKS[i].canal===filter);
+const visible=()=>TRACKS.map((t,i)=>i).filter(i=>filter==="Todos"||TRACKS[i].side===filter);
 function applyFilter(){
   const v=visible();
   document.querySelectorAll("ol.tracks li").forEach(li=>li.hidden=!v.includes(+li.dataset.i));
