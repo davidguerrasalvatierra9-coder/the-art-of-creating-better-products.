@@ -34,8 +34,9 @@ h1 .yr{color:var(--label)}
 .who{max-width:46ch;color:var(--muted);margin:0}
 .who b{color:var(--fg);font-weight:700}
 
-.stage{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
-@media (max-width:900px){.stage{grid-template-columns:1fr}}
+.stage{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"now list" "score list";gap:28px;align-items:start}
+.stage>.now{grid-area:now}.stage>.list{grid-area:list}.stage>.score{grid-area:score}
+@media (max-width:900px){.stage{grid-template-columns:1fr;grid-template-rows:auto;grid-template-areas:"now" "list" "score"}}
 .now{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;display:grid;gap:20px;min-width:0}
 .head{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:22px 60px;align-items:center}
 @media (max-width:560px){.head{grid-template-columns:1fr}}
@@ -114,7 +115,7 @@ ol.tracks{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .playing .track[aria-current="true"] .no-n{display:none}
 li[hidden]{display:none}
 
-.board{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}
+.board{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
 @media (max-width:900px){.board{grid-template-columns:1fr}}
 .score{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;display:grid;gap:16px}
 .score h2,.credits h2{font-family:var(--f-display);font-weight:600;font-size:20px;margin:0}
@@ -245,23 +246,13 @@ body::before{content:"";position:fixed;inset:-15%;z-index:-1;pointer-events:none
       <div class="filters" id="filters" role="group" aria-label="Filtrar por canal"></div>
       <div id="list" style="display:grid;gap:22px"></div>
     </div>
-  </section>
-
-  <section class="board">
     <div class="score">
       <h2>Los hits de la temporada</h2>
       <div class="totals" id="totals"></div>
-      <div class="split">
-        <h4>Pistas por lado</h4>
-        <div class="bar" id="sideBar"><div class="b"></div><div class="a"></div></div>
-        <div class="legend" id="sideLegend"></div>
-      </div>
-      <div class="split">
-        <h4>Dónde suena cada pista</h4>
-        <div class="bar" id="chBar"></div>
-        <div class="legend" id="chLegend"></div>
-      </div>
     </div>
+  </section>
+
+  <section class="board">
     <div class="credits">
       <h2>Créditos</h2>
       <dl>
@@ -643,14 +634,6 @@ function buildTotals(){
   const months=new Set(A.map(t=>t.fecha).filter(Boolean)).size;
   $("totals").innerHTML=[[songs.length,"pistas · proyectos"],[A.length,"investigaciones"],[B.length,"proyectos de Design Ops"],[months,"meses con investigación"]]
     .map(([n,k])=>`<div class="total"><span class="n">${n}</span><span class="k">${k}</span></div>`).join("");
-  const pa=Math.round(A.length/songs.length*100);
-  $("sideBar").querySelector(".b").style.cssText=`width:${pa}%;background:var(--pitch)`;
-  $("sideBar").querySelector(".a").style.cssText=`width:${100-pa}%;background:var(--label)`;
-  $("sideLegend").innerHTML=`<span><i style="background:var(--pitch)"></i>Lado A · UX Research · ${A.length}</span><span><i style="background:var(--label)"></i>Lado B · Design Ops · ${B.length}</span>`;
-  const colors=["var(--label)","var(--pitch)","var(--brush)","var(--muted)"];
-  const cs=[...new Set(songs.map(t=>t.canal))].map((k,i)=>[k,songs.filter(t=>t.canal===k).length,colors[i%colors.length]]);
-  $("chBar").innerHTML=cs.map(([k,n,c])=>`<div style="width:${n/songs.length*100}%;background:${c}"></div>`).join("");
-  $("chLegend").innerHTML=cs.map(([k,n,c])=>`<span><i style="background:${c}"></i>${k} · ${n}</span>`).join("");
 }
 
 buildFilters();buildList();applyFilter();buildTotals();showIntro();
