@@ -264,6 +264,7 @@ body::before{content:"";position:fixed;inset:-15%;z-index:-1;pointer-events:none
   </section>
 </div>
 
+<audio id="narr" preload="none" hidden></audio>
 <div class="player" role="region" aria-label="Controles de presentación">
   <div class="in">
     <div class="pl-now"><canvas id="miniCover" width="80" height="80" aria-hidden="true"></canvas><div><b id="plTitle">—</b><small id="plSide">—</small></div></div>
@@ -412,6 +413,13 @@ const VOZ = {
   "Línea directa":"Pista tres: Línea directa. Conseguir participantes para una investigación nos tomaba de cuatro a cinco días de trabajo manual. Por eso, desde octubre, diseño una automatización que conecta Braze, Forms, Outlook y Zoom con Power Automate. El objetivo es simple: que el equipo pase más tiempo investigando y menos tiempo coordinando."
 };
 TRACKS.forEach(t=>t.voz=(VOZ[t.title]||"").replace(/^(Lado [AB], pista|Pista) [a-záéíóú]+: /,""));
+/* Audios grabados: cuando una pista tiene archivo, suena ese audio; si no, la voz del navegador. */
+const AUDIOS = {
+  "Resumen del año":"audio/01-resumen-del-ano.mp3",
+  "Cobrar desde Hoy / Pagos — funcionalidad Círculos":"audio/02-circulos.mp3",
+  "Transferencias a nuevos destinatarios":"audio/03-transferencias.mp3"
+};
+TRACKS.forEach(t=>{if(AUDIOS[t.title])t.audio=AUDIOS[t.title]});
 const SLIDE_MS = 25000;
 const ALBUM = "The art of creating better products";
 let intro = true;
@@ -495,8 +503,8 @@ function pickVoice(){
   esVoice=vs.sort((a,b)=>score(a)-score(b))[0]||null;
 }
 if(TTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-const voiceActive = () => TTS && voiceOn && !trackFail;
-function stopVoice(){ if(TTS){speakTok++;speechSynthesis.cancel()} }
+const voiceActive = () => voiceOn && !trackFail && (TTS || !!TRACKS[cur].audio);
+function stopVoice(){ speakTok++; if(TTS)speechSynthesis.cancel(); const a=$("narr"); if(a){a.onended=a.onerror=null;a.pause()} }
 function speakTrack(i){
   stopVoice();
   const tok=++speakTok, text=TRACKS[i].voz||TRACKS[i].title;
@@ -513,10 +521,23 @@ function speakTrack(i){
   });
 }
 function afterTrack(){const v=visible();if(v.indexOf(cur)===v.length-1){setPlaying(false);return}step(1)}
+function showLen(){const sec=Math.round(curDur/1000);$("tLen").textContent=`${Math.floor(sec/60)}:${pad(sec%60)}`}
+function playFile(i){
+  stopVoice();
+  const tok=++speakTok,a=$("narr"),t=TRACKS[i];
+  trackFail=false;curDur=Math.max(8000,(t.voz||"").split(/\s+/).length/2.5*1000);
+  const fallback=()=>{if(tok!==speakTok)return;a.onended=a.onerror=null;if(TTS&&voiceOn)speakTrack(i);else trackFail=true};
+  a.onloadedmetadata=()=>{if(tok===speakTok&&isFinite(a.duration)){curDur=a.duration*1000;showLen()}};
+  a.onended=()=>{if(tok===speakTok&&playing)afterTrack()};
+  a.onerror=fallback;
+  a.src=t.audio;a.currentTime=0;
+  const pr=a.play();if(pr&&pr.catch)pr.catch(fallback);
+}
 function startAudio(){
   elapsed=0;t0=performance.now();trackFail=false;
-  if(voiceActive())speakTrack(cur); else {stopVoice();curDur=SLIDE_MS}
-  const sec=Math.round(curDur/1000);$("tLen").textContent=`${Math.floor(sec/60)}:${pad(sec%60)}`;
+  if(voiceOn&&TRACKS[cur].audio)playFile(cur);
+  else if(voiceActive())speakTrack(cur); else {stopVoice();curDur=SLIDE_MS}
+  showLen();
 }
 
 const para = v => `<p>${txt(v)}</p>`;
@@ -618,7 +639,7 @@ function setPlaying(v){
   if(v){startAudio();raf=requestAnimationFrame(loop)} else stopVoice();
 }
 $("play").addEventListener("click",()=>setPlaying(!playing));
-if(!TTS)$("voice").hidden=true;
+if(!TTS&&!TRACKS.some(t=>t.audio))$("voice").hidden=true;
 $("voice").addEventListener("click",()=>{voiceOn=!voiceOn;$("voice").setAttribute("aria-pressed",voiceOn);$("voice").setAttribute("aria-label",voiceOn?"Silenciar la voz":"Activar la voz");$("voiceIcon").innerHTML=voiceOn?ICON_ON:ICON_OFF;if(playing)startAudio()});
 $("next").addEventListener("click",()=>step(1));
 $("prev").addEventListener("click",()=>step(-1));
