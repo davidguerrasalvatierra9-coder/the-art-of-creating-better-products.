@@ -564,10 +564,10 @@ function select(i){
   cur=(i+TRACKS.length)%TRACKS.length;elapsed=0;t0=performance.now();
   const t=TRACKS[cur],n=pad(cur+1);
   const sideIdx=TRACKS.filter((x,k)=>x.side===t.side&&k<=cur).length;
-  $("sideTag").textContent=t.outro?"Outro · Próxima temporada":`${SIDES[t.side][0]} · ${SIDES[t.side][1]} · Pista ${pad(sideIdx)}`;
+  $("sideTag").textContent=t.fecha||t.dur||"";
   $("tTitle").textContent=t.title;
   $("tSub").textContent=t.sub;
-  $("facts").innerHTML=[["Área",t.area],["Estado",t.estado],["Canal",t.canal],["Fecha",t.fecha],["Duración",t.dur],["Featuring",t.feat],["Mi rol",t.rol]]
+  $("facts").innerHTML=[["Área",t.area],["Estado",t.estado],["Canal",t.canal],["Duración",t.dur],["Featuring",t.feat],["Mi rol",t.rol]]
     .filter(([,v])=>has(v)).map(([k,v])=>`<div><dt>${k}</dt><dd>${txt(v)}</dd></div>`).join("");
   let h="";
   if(t.outro){
